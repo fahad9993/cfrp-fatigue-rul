@@ -1,0 +1,467 @@
+\documentclass[12pt,a4paper]{article}
+
+% ---------- Packages ----------
+\usepackage[a4paper,margin=1in,headheight=14pt]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}            % scalable Latin Modern fonts (needed by microtype)
+\usepackage[nopatch=footnote]{microtype}         % finer spacing, fewer overfull lines
+\setlength{\emergencystretch}{1.5em}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+\usepackage{pgfgantt}
+\usepackage[hidelinks,colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[natbibapa]{apacite}
+\usepackage{setspace}
+\usepackage{tocloft}
+\usepackage{pdfpages}
+
+% ---------- Colours ----------
+\definecolor{headingblue}{RGB}{31,56,100}
+\definecolor{subheadblue}{RGB}{46,83,149}
+\definecolor{tablehead}{RGB}{217,226,243}
+
+% ---------- Section styling ----------
+\titleformat{\section}{\large\bfseries\color{headingblue}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{subheadblue}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{16pt}{8pt}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+
+% ---------- Header/Footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyhead[R]{\small\color{gray}CFRP Fatigue RUL Research Proposal}
+\fancyfoot[C]{\small\thepage}
+
+% ---------- Misc ----------
+\setstretch{1.08}
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\cftsecfont}{\bfseries}
+
+\newcommand{\keysentence}[1]{%
+    \begin{quote}
+        \itshape\color{headingblue} #1
+    \end{quote}
+}
+
+\begin{document}
+
+% ============================================================
+% TITLE PAGE
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{2.5cm}
+    {\Large\bfseries Bayesian Hierarchical Modelling of Fatigue-Damage Progression and Probabilistic Remaining Useful Life in CFRP Composites\par}
+    \vspace{1cm}
+    {\large\itshape Research Project Proposal\par}
+    \vspace{2cm}
+
+    \begin{tabular}{rl}
+        Principal Investigator: & Md. Fahad Rahman \\[4pt]
+        Student ID: & 20251702 \\[4pt]
+        Institution: & Jahangirnagar University \\[4pt]
+        Department: & Department of Statistics and Data Science \\[4pt]
+        Email: & fahad9993@gmail.com \\[4pt]
+        Submission Date: & \today \\[4pt]
+        Project Duration: & 20 weeks (proposal-stage MSc thesis timeline) \\[4pt]
+        Submitted to: & Prof.\ Dr.\ Md.\ Rezaul Karim \\
+        & Department of Statistics and Data Science \\
+    \end{tabular}
+
+    \vfill
+\end{titlepage}
+
+% ============================================================
+% TABLE OF CONTENTS
+% ============================================================
+
+\tableofcontents
+\thispagestyle{empty}
+\clearpage
+
+\pagestyle{fancy}
+
+
+% ============================================================
+% ABSTRACT
+% ============================================================
+\section{Abstract}
+
+The primary research problem addressed in this thesis is the statistical modelling and uncertainty quantification of fatigue-damage progression in longitudinal data collected from multiple specimens across different material configurations. Carbon fibre-reinforced polymer (CFRP) fatigue serves as the engineering application to develop and evaluate the proposed methodology. This study uses the publicly available NASA PCoE / Stanford SACL tension-tension fatigue dataset, comprising 14 CFRP coupons across three symmetric laminate layup configurations. Sensor monitoring includes piezoelectric guided waves, strain-gauge stiffness measurements, and periodic X-ray imaging. The core of this work is a hierarchical Bayesian longitudinal model that accounts for repeated observations within specimens and systematic differences between specimens and layup configurations. This model estimates fatigue-damage progression and quantifies uncertainty in the fitted trajectories. As a predictive extension, the model generates probabilistic estimates of remaining useful life (RUL) and evaluates their calibration. Subject to an initial data-completeness audit, strain-gauge and X-ray features will be integrated where feasible to assess whether additional monitoring channels improve predictive performance and uncertainty calibration. The expected outcome is a statistically rigorous, practical framework for modelling grouped longitudinal degradation data.
+
+\newpage
+
+% ============================================================
+% INTRODUCTION AND BACKGROUND
+% ============================================================
+\section{Introduction and Background}
+
+\subsection{Context}
+Many applied statistical problems involve repeated measurements collected over time from multiple units, where the units also belong to different groups. Measurements from the same unit are generally correlated, while units from different groups may exhibit systematic differences. Statistical models for such data therefore need to account for both within-unit dependence and between-group variation while properly quantifying uncertainty. Hierarchical (multilevel) Bayesian modelling provides a natural framework for this structure and has been widely used for grouped and spatially correlated data. When applied to longitudinal data, the same framework can model how each unit changes over time while accounting for differences between units and groups. This research develops such a framework and applies it to carbon fibre-reinforced polymer (CFRP) composites subjected to cyclic fatigue loading. The engineering application focuses on how internal damage progresses over fatigue cycles and how this progression varies between individual specimens and across different laminate layup configurations.
+
+\subsection{Existing Knowledge}
+On the engineering side, structural health monitoring (SHM) of composites has explored guided-wave
+(Lamb wave) piezoelectric (PZT) sensing, strain-based stiffness monitoring, and X-ray imaging as
+diagnostic channels. Prior work on the specific dataset used in this study --- originating from a
+NASA/Stanford accelerated-aging test campaign \citep{Saxena2011} --- has applied Bayesian filtering
+and multiscale degradation-fault-mode frameworks to individual coupons \citep{Chiachio2013a,
+Chiachio2013b}, demonstrating that probabilistic filtering can track damage evolution and propagate
+uncertainty, but without a formal hierarchical longitudinal treatment of cross-specimen and
+cross-configuration variability. A closely related and more recent study, \citet{Cen2025}, predicts
+CFRP fatigue life from guided-wave data using Bayesian model selection among competing
+physics-based degradation equations, with Bayesian inference and MCMC providing posterior parameter
+distributions and probabilistic life predictions; this is discussed further in the Literature
+Review (\autoref{sec:litreview}) as the closest published precedent to this proposal's
+predictive extension. On the statistical-methodology side, hierarchical Bayesian models are
+well established for partitioning variance across nested groups and for pooling statistical
+strength across sparsely observed units --- exactly the setting of 14 coupons nested within 3
+layup groups, each with only a handful of inspection points before failure, where independent
+per-specimen estimation would be poorly identified.
+
+\subsection{Research Gap}
+Based on the literature reviewed to date, no prior study on this dataset has applied a hierarchical
+longitudinal Bayesian model that formally partitions within-specimen and between-layup-configuration
+uncertainty in fatigue-damage progression; existing studies treat specimens individually or apply
+model selection among candidate equations rather than a multilevel/random-effects treatment of
+specimens nested within groups. This is stated as an observation from the literature examined so
+far, not a verified claim of absolute novelty, and will be revisited as the literature review is
+extended in Phase~0 (\autoref{sec:timeline}). A secondary, clearly conditional question is
+whether extending such a model with additional monitoring modalities (strain-gauge,
+X-ray-derived features) --- where data completeness permits --- improves predictive calibration for
+remaining-useful-life estimation.
+
+
+% ============================================================
+% PROBLEM STATEMENT
+% ============================================================
+\section{Problem Statement}
+
+\keysentence{The primary research problem is the statistical modelling and uncertainty quantification of heterogeneous longitudinal degradation trajectories; CFRP fatigue provides the engineering application through which the proposed methodology will be developed and evaluated.}
+
+Current methods for predicting CFRP fatigue damage typically analyse each test specimen individually using a single sensor type. With only 14 total specimens available, treating coupons independently ignores shared characteristics: specimens sharing a laminate layup configuration should inform one another, but independent approaches do not share statistical strength across coupons. Furthermore, isolated models make it difficult to assess whether layup architecture influences predictive uncertainty. This research addresses both challenges using a single hierarchical Bayesian model that enables specimens within the same layup group to pool statistical strength while preserving specimen-specific damage trajectories. From this unified model, remaining useful life (RUL) predictions follow naturally. Integrating secondary sensor modalities (strain-gauge and X-ray data) is explicitly treated as a conditional extension, dependent on an initial data quality audit.
+
+% ============================================================
+% RESEARCH OBJECTIVES
+% ============================================================
+\section{Research Objectives}
+
+The four objectives below build on each other in order --- each one depends on the one before it.
+
+\begin{description}[leftmargin=2.2em, style=nextline]
+    \item[O1 --- Check the data first.] Go through all 14 coupons and confirm which sensor
+        readings (guided-wave, strain-gauge, X-ray) are actually usable and complete, before
+        committing to a specific analysis plan.
+    \item[O2 --- Build one shared model of damage growth (the core of the thesis).] Build a
+        single statistical model in which each specimen's damage-over-time curve is estimated
+        together with other specimens from the same layup, allowing them to share information.
+        This lets us compare, with proper uncertainty, how damage growth differs both between
+        specimens in the same layup and between Layup~1, 2, and 3 overall.
+    \item[O3 --- Predict remaining life from that same model.] Use the fitted model from O2 to
+        predict how many fatigue cycles a specimen has left, and check whether those predictions'
+        uncertainty ranges are trustworthy.
+    \item[O4 --- Add more sensor types, only if the data supports it.] If O1 confirms there is
+        enough strain-gauge and X-ray data, extend the O2 model to include them, and test whether
+        this improves the predictions from O3. If the data does not support this, this step is
+        scaled back or skipped.
+\end{description}
+
+% ============================================================
+% RESEARCH QUESTIONS / HYPOTHESES
+% ============================================================
+\section{Research Questions / Hypotheses}
+
+\subsection{Research Questions}
+\begin{enumerate}
+    \item \textbf{(Primary)} How can a hierarchical Bayesian longitudinal framework characterise the
+        distribution and uncertainty of fatigue-damage progression across heterogeneous CFRP laminate
+        configurations, given a small number of physical specimens per configuration?
+    \item \textbf{(Secondary)} What probabilistic remaining-useful-life estimates, with calibrated
+        uncertainty, can be derived from this fitted hierarchical model?
+    \item \textbf{(Conditional)} Where data completeness permits, does extending the model with
+        additional monitoring modalities (strain-gauge, X-ray-derived features) improve predictive
+        calibration relative to a guided-wave-only model?
+\end{enumerate}
+
+\subsection{Hypotheses}
+\textbf{Primary (hierarchical structure).}
+\begin{description}[leftmargin=2.5em, style=nextline]
+    \item[$H_0$:] A hierarchical (partially pooled) longitudinal model does not provide better-calibrated
+        uncertainty estimates of damage-progression trajectories than treating specimens as fully
+        independent or fully pooling them across layup configurations.
+    \item[$H_1$:] A hierarchical (partially pooled) longitudinal model provides better-calibrated
+        (appropriately narrower and correctly covering) uncertainty estimates than either extreme treatment
+        of specimens.
+\end{description}
+
+\textbf{Conditional (multimodal extension, tested only if O1 confirms feasibility).}
+\begin{description}[leftmargin=2.5em, style=nextline]
+    \item[$H_{0,m}$:] Strain-gauge and/or X-ray-derived covariates do not improve the predictive
+        calibration of the hierarchical guided-wave-only model.
+    \item[$H_{1,m}$:] Strain-gauge and/or X-ray-derived covariates improve predictive calibration
+        relative to the guided-wave-only model.
+\end{description}
+
+% ============================================================
+% SIGNIFICANCE
+% ============================================================
+\section{Significance and Justification}
+
+\begin{itemize}
+    \item \textbf{Methodological contribution:} introduces a hierarchical Bayesian longitudinal
+        framework --- methodologically consistent with hierarchical/spatial approaches used in disease
+        mapping and other grouped correlated-data problems (e.g.\ \citealp{Karim2024}) --- for partitioning
+        degradation uncertainty across nested groups from a small number of physical units, applicable to
+        any grouped run-to-failure or longitudinal degradation dataset.
+    \item \textbf{Statistical justification of the approach:} with only 14 specimens across 3 groups,
+        independent per-specimen or per-group estimation is poorly identified; partial pooling via
+        weakly informative priors in a hierarchical Bayesian model is a principled response to this
+        small-sample setting, rather than an incidental modelling choice (see \autoref{sec:methodology}).
+    \item \textbf{Contribution to engineering knowledge:} provides a statistically formalised, feasibility-tested
+        comparison of fatigue-damage-progression uncertainty across layup configurations, and a
+        calibration-based, conditionally scoped comparison of single- versus multi-modality probabilistic
+        RUL estimation.
+    \item \textbf{Practical application:} findings can inform condition-based maintenance strategies for
+        composite aerostructures, indicating whether additional SHM sensing modalities are justified by
+        measurable gains in predictive calibration, not just point accuracy.
+    \item \textbf{Benefit to the field:} a reusable hierarchical Bayesian longitudinal modelling and
+        calibration-evaluation pipeline, supporting reproducibility and future comparative studies both in
+        composites prognostics and in other domains with nested degradation/longitudinal data.
+\end{itemize}
+
+% ============================================================
+% LITERATURE REVIEW
+% ============================================================
+\section{Literature Review}
+\label{sec:litreview}
+
+The dataset underpinning this proposal originates from accelerated-aging fatigue experiments on notched CFRP coupons conducted jointly by Stanford SACL and NASA Ames PCoE, monitored with a 6-actuator/6-sensor PZT guided-wave network, strain gauges, and periodic dye-enhanced X-ray imaging \citep{Saxena2011}. Building on this dataset, \citet{Chiachio2013a} proposed a multiscale degradation fault-mode framework embedded in a Bayesian uncertainty-quantification setting to prognose fatigue damage in FRP composites, fusing physics-based degradation models with guided-wave observations through particle-filtering-type Bayesian updating. A related energy-based prognostic framework was also proposed to predict fatigue-damage evolution in composites using dissipated-energy metrics derived from the monitoring signals \citep{Chiachio2013b}. These works establish that Bayesian/probabilistic filtering is well suited to propagating measurement and model uncertainty through the fatigue-damage state, and that guided-wave-derived damage indices correlate meaningfully with physical damage growth. They focus principally on demonstrating the framework on individual coupons or a single layup, however, rather than on a hierarchical longitudinal treatment of specimens nested within configurations; to the literature reviewed to date, this proposal's core hierarchical longitudinal framing (Objective O2) has not been applied to this dataset, though this will be reassessed as the review is extended in Phase~0.
+
+A closely related recent study, \citet{Cen2025}, predicts CFRP fatigue life from guided-wave data using Bayesian model selection: multi-mode (S0/A0) Lamb wave velocities are fitted with competing physics-based stiffness-degradation equations, and Bayesian evidence (via nested sampling) is used to select the best-supported equation at each inspection point, with Bayesian inference and MCMC sampling providing posterior parameter distributions and probabilistic fatigue-life predictions. This is the closest published precedent to the predictive extension proposed in Objective O3, and this proposal adopts its Bayesian/MCMC probabilistic-prediction approach as a methodological reference point. Two distinctions remain: \citet{Cen2025} use a single laminate layup (no cross-configuration comparison) and a single sensing modality (guided-wave velocity only, with two wave modes treated as the ``multi-mode'' input rather than physically distinct sensor types), and their ``hierarchical model selection'' refers to choosing among competing candidate model equations rather than a multilevel/random-effects statistical model of specimens nested within groups. The present proposal's hierarchical longitudinal core (O2) and conditional multimodal extension (O4)
+therefore remain distinct from, and extend beyond, this precedent, while explicitly building on its predictive methodology.
+
+The proposed hierarchical Bayesian approach also builds methodologically on \citet{Karim2024}, who developed a Bayesian hierarchical framework for COVID-19 case data across Bangladesh's districts, fitting competing hierarchical models (Poisson-Gamma, Poisson-Lognormal, and spatially structured Conditional Autoregressive and Convolution models) via Markov Chain Monte Carlo (Gibbs sampling), reporting posterior credible intervals, and selecting among candidate models using the Deviance Information Criterion. That work demonstrates the same core methodological components proposed here --- grouped/random-effects modelling, MCMC-based posterior inference, credible-interval-based uncertainty reporting, and formal Bayesian model comparison --- applied to spatially structured, cross-sectional count data. The present proposal adapts this hierarchical Bayesian toolkit to a longitudinal degradation setting: rather than random effects linked through geographic adjacency (as in the Conditional Autoregressive structure of \citealp{Karim2024}), specimens are linked through shared layup membership (a simpler, non-spatial grouping structure),
+and rather than a single cross-sectional count per unit, each specimen contributes a full
+damage-progression trajectory across fatigue cycles, requiring a hierarchical growth-curve
+extension of this modelling framework.
+
+\textit{[Additional literature on hierarchical/multilevel longitudinal Bayesian modelling for
+grouped degradation data, composite fatigue damage mechanics, and guided-wave SHM damage indices will be incorporated as the review is expanded during Phase~0.]}
+
+% ============================================================
+% METHODOLOGY
+% ============================================================
+\clearpage
+\section{Methodology}
+\label{sec:methodology}
+
+\subsection{Research Design}
+This is a quantitative, computational statistical research study based on secondary (previously
+collected) experimental data with a natural grouped, longitudinal structure (repeated inspection
+measurements per specimen, specimens nested within layup configurations). The core design is
+hierarchical Bayesian longitudinal (multilevel growth-curve) modelling of degradation trajectories;
+remaining-useful-life prediction and multimodal data fusion are pursued as extensions of this core
+model, the latter conditional on a preliminary feasibility audit. No new physical experiments or
+human/animal subjects are involved.
+
+\subsection{Study Area / Data Source}
+The data source is the NASA PCoE / Stanford SACL CFRP tension-tension fatigue dataset: 14 notched
+dogbone CFRP coupons (Torayca T700G unidirectional prepreg) across three symmetric layups --- Layup~1
+$[0_2/90_4]_s$, Layup~2 $[0/90_2/45/-45/90]_s$, and Layup~3 $[90_2/45/-45]_{2s}$ --- each
+fatigue-cycled to failure under load control (5.0~Hz, stress ratio $R \approx 0.14$) with
+guided-wave, strain-gauge, and X-ray inspections at regular cycle intervals.
+
+\subsection{Sampling / Coupon Selection Strategy}
+\begin{itemize}
+    \item All 14 available coupons will be used: Layup~1 (L1S11, L1S12, L1S17, L1S18, L1S19), Layup~2
+        (L2S11, L2S12, L2S17, L2S18, L2S20), Layup~3 (L3S11, L3S13, L3S14, L3S20).
+    \item \textbf{Small-sample acknowledgement:} 14 specimens across 3 groups (4--5 per group) is a
+        small sample for hierarchical variance-component estimation; group-level effects will be weakly
+        identified from data alone. Weakly informative priors and partial pooling are used as a principled
+        statistical response to this limitation (see Section~6), and all group-level comparisons will be
+        reported with full posterior uncertainty rather than point estimates alone.
+    \item Strain-gauge data are unavailable for 7 coupons (L1S17, L1S18, L2S17, L2S18, L2S20, L3S18,
+        L3S20) --- confirmed at the O1 data-audit stage, these will still be used for the guided-wave-only
+        hierarchical model (O1--O3), but excluded from the strain-fused conditional extension (O4).
+    \item X-ray data for L3S13/L3S14 are hand-traced drawings rather than raw images, requiring an
+        adapted (manual/semi-automated) feature-extraction step for these two coupons, to be confirmed
+        feasible at the O1 audit stage.
+\end{itemize}
+
+\subsection{Data Collection Methods}
+\begin{itemize}
+    \item \textbf{Primary data:} none collected --- this study uses secondary experimental data only.
+    \item \textbf{Secondary data:} guided-wave actuator/sensor signals (\texttt{path\_data}),
+        strain-gauge stiffness-degradation values, and X-ray images/tracings, all provided in the NASA
+        PCoE/Stanford SACL dataset.
+    \item \textbf{Instruments} (as used in original data collection, inherited from the dataset):
+        6-actuator/6-sensor PZT SMART Layer\textsuperscript{\textregistered} guided-wave network, strain
+        gauges, MTS fatigue-testing machine, dye-penetrant-enhanced X-ray imaging.
+\end{itemize}
+
+\subsection{Data Analysis}
+The analysis proceeds in staged phases, each building directly on the previous:
+\begin{enumerate}
+    \item \textbf{Stage 0 --- Data audit (O1):} verify completeness and quality of all three
+        monitoring channels across all 14 coupons; finalise which coupons/modalities enter each subsequent
+        stage.
+    \item \textbf{Stage 1 --- Feature extraction:} guided-wave damage indices (e.g.\ correlation-coefficient
+        deviation, RMSD relative to the cycle-0 baseline signal) per actuator-sensor-frequency path,
+        aggregated per inspection cycle; stiffness-degradation values used directly where available;
+        X-ray/tracing-derived damage-area metrics via image processing where available.
+    \item \textbf{Stage 2 --- Core hierarchical longitudinal model (O2):} a multilevel growth-curve
+        model with specimen-level degradation-curve parameters (e.g.\ power-law/sigmoidal growth rate and
+        onset) treated as random effects drawn from a layup-level distribution, and layup-level parameters
+        as group effects --- directly analogous to region-within-country or patient-within-hospital
+        hierarchical structures. Fitted via MCMC (e.g.\ Stan/PyMC) with weakly informative priors, yielding
+        full posterior distributions for within-specimen, within-layup, and between-layup variability.
+        Validated via posterior predictive checks and standard MCMC convergence diagnostics ($\hat{R}$,
+        effective sample size).
+    \item \textbf{Stage 3 --- Predictive extension (O3):} posterior-predictive RUL distributions
+        derived directly from the Stage~2 model by projecting fitted trajectories to a failure threshold;
+        evaluated via prediction-interval coverage probability and continuous ranked probability score
+        (CRPS).
+    \item \textbf{Stage 4 --- Conditional multimodal extension (O4):} only if Stage~0 confirms
+        sufficient data completeness, the Stage~2 model is extended with strain-gauge and/or X-ray-derived
+        covariates, and compared against the guided-wave-only model using Bayesian model-comparison criteria
+        (e.g.\ WAIC/LOO-CV) alongside the same calibration metrics as Stage~3.
+\end{enumerate}
+
+\subsection{Ethical Considerations}
+\label{sec:ethical}
+This study uses a publicly available, de-identified engineering dataset (material coupon test data, no human or animal subjects, no personal or sensitive information), obtained under the dataset's stated terms of use \citep{Saxena2011}. No new data collection, informed consent, or institutional ethics approval is required.
+
+% ============================================================
+% EXPECTED OUTCOMES
+% ============================================================
+\section{Expected Outcomes}
+\begin{itemize}
+    \item A validated hierarchical Bayesian longitudinal model of fatigue-damage-progression
+        trajectories, with a statistically supported, uncertainty-quantified comparison across the three
+        CFRP layup configurations.
+    \item Calibrated posterior-predictive remaining-useful-life estimates derived directly from this
+        core model.
+    \item Where data completeness permits, a conditionally scoped comparison of a multimodal extension
+        against the guided-wave-only model, reported honestly whether or not the extension improves
+        calibration.
+    \item A reusable hierarchical longitudinal modelling and calibration-evaluation pipeline, and a
+        thesis/manuscript suitable for submission to a structural health monitoring, statistics, or
+        prognostics-and-health-management venue.
+\end{itemize}
+
+% ============================================================
+% TIMELINE / WORK PLAN
+% ============================================================
+\section{Timeline / Work Plan}
+\label{sec:timeline}
+
+\subsection{Phase Overview}
+\begin{longtable}{@{}p{2.0cm}p{10.2cm}p{2.3cm}@{}}
+    \toprule
+    \rowcolor{tablehead}\textbf{Phase} & \textbf{Activity} & \textbf{Duration} \\
+    \midrule
+    \endhead
+    Phase 0 & Literature review extension \emph{and} dataset audit/feasibility check (O1): confirm data
+    completeness across all 14 coupons and finalise analytical scope & Weeks 1--3 \\
+    Phase 1 & Feature-extraction pipeline (guided-wave damage indices; strain degradation where
+    available; X-ray-derived metrics where available) & Weeks 4--6 \\
+    Phase 2 & Core hierarchical longitudinal Bayesian model: specification, MCMC fitting, convergence
+    diagnostics, posterior predictive checks (O2) & Weeks 7--10 \\
+    Phase 3 & Posterior-predictive RUL derivation and calibration evaluation (O3) & Weeks 11--13 \\
+    Phase 4 & Conditional multimodal extension and comparison, \emph{if} Phase~0 confirms feasibility
+    (O4) & Weeks 14--16 \\
+    Phase 5 & Validation, results synthesis, thesis writing \& internal review & Weeks 17--19 \\
+    Phase 6 & Finalisation and submission & Week 20 \\
+    \bottomrule
+\end{longtable}
+
+\subsection{Gantt Chart}
+\begin{center}
+    \begin{ganttchart}[
+            hgrid,
+            vgrid,
+            x unit=0.5cm,
+            y unit chart=0.9cm,
+            bar height=0.55,
+            bar/.append style={fill=subheadblue},
+            bar label font=\scriptsize,
+            title label font=\scriptsize,
+            title/.style={fill=tablehead},
+            title label node/.append style={font=\scriptsize}
+        ]{1}{20}
+        \gantttitle{Weeks 1--20}{20} \\
+        \gantttitlelist{1,...,20}{1} \\
+        \ganttbar{Phase 0: Audit \& lit.\ review}{1}{3} \\
+        \ganttbar{Phase 1: Feature extraction}{4}{6} \\
+        \ganttbar{Phase 2: Core hierarchical model}{7}{10} \\
+        \ganttbar{Phase 3: RUL extension}{11}{13} \\
+        \ganttbar{Phase 4: Multimodal ext.\ (conditional)}{14}{16} \\
+        \ganttbar{Phase 5: Validation \& writing}{17}{19} \\
+        \ganttbar{Phase 6: Finalisation}{20}{20}
+    \end{ganttchart}
+\end{center}
+
+% ============================================================
+% BUDGET
+% ============================================================
+\section{Budget}
+This research relies entirely on an existing, publicly available secondary dataset and involves no new physical experiments, fieldwork, or human participants. No dedicated project budget is required beyond standard computing resources.
+
+% \begin{longtable}{@{}p{2.6cm}p{8.7cm}p{2.9cm}@{}}
+% \toprule
+% \rowcolor{tablehead}\textbf{Category} & \textbf{Description} & \textbf{Est.\ Cost (USD)} \\
+% \midrule
+% \endhead
+% Personnel & Researcher (candidate) time --- no additional research assistants required & \$0
+% (self-funded candidature) \\
+% Equipment & No new physical/lab equipment required --- secondary dataset already collected by NASA
+% PCoE / Stanford SACL & \$0 \\
+% Software & Python/MATLAB/Stan or PyMC (open-source or institutionally licensed); cloud/local compute
+% for MCMC model fitting & \$200--500 \\
+% Data & NASA PCoE / Stanford SACL CFRP fatigue dataset (publicly available, no acquisition cost) &
+% \$0 \\
+% Dissemination & Potential conference/journal submission fees (e.g.\ PHM Society, SHM conference,
+% statistics venue) & \$300--600 \\
+% Contingency & Miscellaneous (storage, printing, minor compute overrun) & \$100--200 \\
+% \midrule
+% \textbf{Total} & & \textbf{\$600--1{,}300 (approx.)} \\
+% \bottomrule
+% \end{longtable}
+
+% ============================================================
+% REFERENCES
+% ============================================================
+\section{References}
+\renewcommand{\refname}{\relax}
+\vspace{-1.5em}
+\bibliographystyle{apacite}
+\bibliography{references}
+
+\newpage
+
+% ============================================================
+% APPENDICES
+% ============================================================
+\appendix
+\section{Dataset Description}
+Not applicable in the standard survey-instrument sense --- this study uses no primary survey/interview
+instrument. See Sections~8.2--8.3 for the full secondary-dataset description and coupon list; the
+NASA PCoE dataset README and cited publications \citep{Saxena2011,Chiachio2013a,Chiachio2013b}
+provide the original data-collection protocol.
+
+%\section{Researcher CV}
+
+%\includepdf[pages=-, pagecommand={\thispagestyle{plain}}]{MdFahadRahman_CV.pdf}
+
+\section{Ethics Approval / Supporting Documents}
+Not applicable --- secondary, de-identified engineering dataset; no human/animal subjects. See \autoref{sec:ethical}.
+
+\end{document}
